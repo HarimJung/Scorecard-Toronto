@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Map — Toronto Commercial Emissions Scorecard</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .map-page {
+      height: calc(100vh - 56px);
+      position: relative;
+      overflow: hidden;
+      background: #F9FAFB;
+    }
+
+    .map-page svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating filter panel */
+    .filter-panel {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 260px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      z-index: 100;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+    }
+
+    .filter-panel h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat-box {
+      text-align: center;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .stat-box .sb-label {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .stat-box .sb-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 1px;
+    }
+
+    .filter-section {
+      margin-bottom: 1rem;
+    }
+
+    .filter-section h3 {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .filter-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--navy);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .filter-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .filter-count {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    /* Floating legend */
+    .map-legend {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      z-index: 100;
+      font-size: 12px;
+    }
+
+    .map-legend h4 {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 0;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .reset-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 100;
+    }
+
+    /* Tooltip */
+    .map-tooltip {
+      position: fixed;
+      background: white;
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      pointer-events: none;
+      z-index: 2000;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      border: 1px solid var(--border);
+      max-width: 260px;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      line-height: 1.5;
+    }
+
+    .map-tooltip.visible { opacity: 1; }
+
+    .map-tooltip .tt-name {
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .map-tooltip .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .map-tooltip .tt-label { color: var(--text-tertiary); }
+
+    .map-tooltip .tt-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+    }
+
+    .map-tooltip .tt-tier {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 6px;
+      color: white;
+    }
+
+    @media (max-width: 768px) {
+      .filter-panel {
+        position: relative;
+        top: 0;
+        left: 0;
+        width: 100%;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        max-height: 200px;
+      }
+      .map-page {
+        height: auto;
+        display: flex;
+        flex-direction: column;
+      }
+      .map-page svg { height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="site-nav" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="nav-brand"><div class="nav-brand-text">Visual Climate</div></a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="badge.html">Badge</a></li>
+      <li><a href="summary.html">Summary</a></li>
+      <li><a href="map.html" class="active" aria-current="page">Map</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="colorblind-toggle" onclick="toggleColorblind()" aria-label="Toggle colorblind-friendly mode">
+        <span class="toggle-icon" aria-hidden="true">◐</span><span>Colorblind</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="map-page" id="map-container" role="application" aria-label="Interactive Toronto map">
+    <div class="filter-panel" aria-label="Filters">
+      <h2>Filters</h2>
+      <div class="stats-row">
+        <div class="stat-box"><div class="sb-label">Buildings</div><div class="sb-value" id="stat-count">80</div></div>
+        <div class="stat-box"><div class="sb-label">Avg GHG</div><div class="sb-value" id="stat-avg">—</div></div>
+        <div class="stat-box"><div class="sb-label">Min</div><div class="sb-value" id="stat-min">—</div></div>
+        <div class="stat-box"><div class="sb-label">Max</div><div class="sb-value" id="stat-max">—</div></div>
+      </div>
+      <div class="filter-section" id="type-filters"><h3>Property type</h3></div>
+      <div class="filter-section" id="tier-filters"><h3>Tier level</h3></div>
+    </div>
+
+    <button class="btn btn-secondary reset-btn" onclick="resetZoom()" aria-label="Reset zoom">Reset zoom</button>
+    <div class="map-legend" id="map-legend"><h4>Legend</h4></div>
+  </main>
+
+  <div class="map-tooltip" id="map-tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson@3"></script>
+  <script src="buildings.js"></script>
+  <script>
+    let colorblindMode = false;
+    let activeTypes = new Set(PROPERTY_TYPES);
+    let activeTiers = new Set([1, 2, 3, 4, 5]);
+    let mapSvg, mapG, projection, path, zoom, buildingCircles;
+
+    function toggleColorblind() {
+      colorblindMode = !colorblindMode;
+      document.querySelector('.colorblind-toggle').classList.toggle('active', colorblindMode);
+      updateColors(); renderLegend(); renderFilters();
+    }
+
+    function getFiltered() {
+      return BUILDINGS.filter(b => activeTypes.has(b.propertyType) && activeTiers.has(getTier(b.ghgIntensity).tier));
+    }
+
+    function updateStats() {
+      const f = getFiltered();
+      document.getElementById('stat-count').textContent = f.length;
+      if (f.length) {
+        const g = f.map(b => b.ghgIntensity);
+        document.getElementById('stat-avg').textContent = d3.mean(g).toFixed(1);
+        document.getElementById('stat-min').textContent = d3.min(g).toFixed(1);
+        document.getElementById('stat-max').textContent = d3.max(g).toFixed(1);
+      } else {
+        ['stat-avg', 'stat-min', 'stat-max'].forEach(id => document.getElementById(id).textContent = '—');
+      }
+    }
+
+    function renderFilters() {
+      const td = document.getElementById('type-filters');
+      td.innerHTML = '<h3>Property type</h3>';
+      PROPERTY_TYPES.forEach(type => {
+        const count = BUILDINGS.filter(b => b.propertyType === type).length;
+        const lbl = document.createElement('label');
+        lbl.className = 'filter-item';
+        lbl.innerHTML = `<input type="checkbox" ${activeTypes.has(type) ? 'checked' : ''} aria-label="${type}"><span>${type}</span><span class="filter-count">${count}</span>`;
+        lbl.querySelector('input').addEventListener('change', e => { e.target.checked ? activeTypes.add(type) : activeTypes.delete(type); updateMap(); });
+        td.appendChild(lbl);
+      });
+
+      const tierDiv = document.getElementById('tier-filters');
+      tierDiv.innerHTML = '<h3>Tier level</h3>';
+      [{ t: 1, l: 'Excellent' }, { t: 2, l: 'Good' }, { t: 3, l: 'Average' }, { t: 4, l: 'Below Avg' }, { t: 5, l: 'Poor' }].forEach(({ t, l }) => {
+        const color = getTierColor(t, colorblindMode);
+        const count = BUILDINGS.filter(b => getTier(b.ghgIntensity).tier === t).length;
+        const lbl = document.createElement('label');
+        lbl.className = 'filter-item';
+        lbl.innerHTML = `<input type="checkbox" ${activeTiers.has(t) ? 'checked' : ''} aria-label="Tier ${t}"><span class="filter-dot" style="background:${color}"></span><span>Tier ${t} · ${l}</span><span class="filter-count">${count}</span>`;
+        lbl.querySelector('input').addEventListener('change', e => { e.target.checked ? activeTiers.add(t) : activeTiers.delete(t); updateMap(); });
+        tierDiv.appendChild(lbl);
+      });
+    }
+
+    function renderLegend() {
+      const lg = document.getElementById('map-legend');
+      lg.innerHTML = '<h4>Legend</h4>';
+      [{ t: 1, l: 'Excellent ≤20' }, { t: 2, l: 'Good 20–40' }, { t: 3, l: 'Average 40–60' }, { t: 4, l: 'Below Avg 60–80' }, { t: 5, l: 'Poor >80' }].forEach(({ t, l }) => {
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="legend-dot" style="background:${getTierColor(t, colorblindMode)}"></span><span>${l}</span>`;
+        lg.appendChild(div);
+      });
+    }
+
+    function updateColors() {
+      if (buildingCircles) buildingCircles.attr('fill', d => getTierColor(getTier(d.ghgIntensity).tier, colorblindMode));
+    }
+
+    function updateMap() {
+      updateStats();
+      mapG.selectAll('.building-dot').transition().duration(250)
+        .attr('opacity', d => (activeTypes.has(d.propertyType) && activeTiers.has(getTier(d.ghgIntensity).tier)) ? 0.85 : 0)
+        .attr('r', d => (activeTypes.has(d.propertyType) && activeTiers.has(getTier(d.ghgIntensity).tier)) ? 6 : 0);
+    }
+
+    function resetZoom() { mapSvg.transition().duration(400).call(zoom.transform, d3.zoomIdentity); }
+
+    const tooltip = document.getElementById('map-tooltip');
+    function showTip(e, b) {
+      const tier = getTier(b.ghgIntensity);
+      const color = getTierColor(tier.tier, colorblindMode);
+      tooltip.innerHTML = `
+        <div class="tt-name">${b.name}</div>
+        <div class="tt-row"><span class="tt-label">Address</span><span class="tt-value">${b.address}</span></div>
+        <div class="tt-row"><span class="tt-label">Type</span><span class="tt-value">${b.propertyType}</span></div>
+        <div class="tt-row"><span class="tt-label">GHG</span><span class="tt-value">${b.ghgIntensity.toFixed(1)} kgCO₂e/m²</span></div>
+        <span class="tt-tier" style="background:${color}">Tier ${tier.tier} · ${tier.label}</span>`;
+      tooltip.classList.add('visible');
+      tooltip.setAttribute('aria-hidden', 'false');
+      posTip(e);
+    }
+    function posTip(e) { tooltip.style.left = (e.clientX + 14) + 'px'; tooltip.style.top = (e.clientY - 8) + 'px'; }
+    function hideTip() { tooltip.classList.remove('visible'); tooltip.setAttribute('aria-hidden', 'true'); }
+
+    async function initMap() {
+      const container = document.getElementById('map-container');
+      const width = container.clientWidth;
+      const height = container.clientHeight || 600;
+
+      mapSvg = d3.select(container).append('svg').attr('width', width).attr('height', height)
+        .attr('role', 'img').attr('aria-label', 'Toronto building emissions map');
+      mapSvg.append('title').text('Toronto Building Emissions Map');
+
+      zoom = d3.zoom().scaleExtent([0.5, 12]).on('zoom', e => mapG.attr('transform', e.transform));
+      mapSvg.call(zoom);
+      mapG = mapSvg.append('g');
+
+      try {
+        const topo = await d3.json('https://raw.githubusercontent.com/jasonicarter/toronto-geojson/master/toronto_topo.json');
+        const key = Object.keys(topo.objects)[0];
+        const geo = topojson.feature(topo, topo.objects[key]);
+
+        projection = d3.geoMercator().fitSize([width - 60, height - 60], geo);
+        path = d3.geoPath().projection(projection);
+
+        mapG.selectAll('.hood').data(geo.features).join('path')
+          .attr('class', 'hood').attr('d', path)
+          .attr('fill', '#F3F4F6').attr('stroke', '#E5E7EB').attr('stroke-width', 0.7);
+
+        buildingCircles = mapG.selectAll('.building-dot').data(BUILDINGS, d => d.id).join('circle')
+          .attr('class', 'building-dot')
+          .attr('cx', d => projection([d.lng, d.lat])[0])
+          .attr('cy', d => projection([d.lng, d.lat])[1])
+          .attr('r', 0)
+          .attr('fill', d => getTierColor(getTier(d.ghgIntensity).tier, colorblindMode))
+          .attr('stroke', 'white').attr('stroke-width', 1.5).attr('opacity', 0.85)
+          .attr('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button')
+          .attr('aria-label', d => `${d.name}: ${d.ghgIntensity} kgCO₂e/m²`)
+          .on('mouseenter', function(e, d) { d3.select(this).transition().duration(120).attr('r', 10).attr('stroke-width', 2); showTip(e, d); })
+          .on('mousemove', posTip)
+          .on('mouseleave', function() { d3.select(this).transition().duration(120).attr('r', 6).attr('stroke-width', 1.5); hideTip(); })
+          .on('focus', function(e, d) { d3.select(this).attr('r', 10); showTip(e, d); })
+          .on('blur', function() { d3.select(this).attr('r', 6); hideTip(); });
+
+        buildingCircles.transition().duration(350).delay((d, i) => 200 + i * 6).attr('r', 6);
+
+      } catch (err) {
+        console.error('Map load error:', err);
+        projection = d3.geoMercator().center([-79.38, 43.70]).scale(80000).translate([width / 2, height / 2]);
+        buildingCircles = mapG.selectAll('.building-dot').data(BUILDINGS, d => d.id).join('circle')
+          .attr('class', 'building-dot')
+          .attr('cx', d => projection([d.lng, d.lat])[0]).attr('cy', d => projection([d.lng, d.lat])[1])
+          .attr('r', 6).attr('fill', d => getTierColor(getTier(d.ghgIntensity).tier, colorblindMode))
+          .attr('stroke', 'white').attr('stroke-width', 1.5).attr('opacity', 0.85).attr('cursor', 'pointer')
+          .attr('tabindex', 0).attr('role', 'button')
+          .attr('aria-label', d => `${d.name}: ${d.ghgIntensity} kgCO₂e/m²`)
+          .on('mouseenter', function(e, d) { d3.select(this).attr('r', 10); showTip(e, d); })
+          .on('mousemove', posTip)
+          .on('mouseleave', function() { d3.select(this).attr('r', 6); hideTip(); });
+      }
+      updateStats();
+    }
+
+    window.addEventListener('resize', () => {
+      const c = document.getElementById('map-container');
+      const s = c.querySelector('svg');
+      if (s) { s.setAttribute('width', c.clientWidth); s.setAttribute('height', c.clientHeight || 600); }
+    });
+
+    renderFilters(); renderLegend(); initMap();
+  </script>
+</body>
+</html>

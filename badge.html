@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Badge Generator — Toronto Commercial Emissions Scorecard</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .badge-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 2.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem;
+      align-items: start;
+    }
+
+    .controls-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      position: sticky;
+      top: 72px;
+    }
+
+    .controls-panel h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .control-group { margin-bottom: 1rem; }
+
+    .control-group label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.25rem 0;
+    }
+
+    .manual-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 0.75rem;
+    }
+
+    .manual-toggle input { width: 16px; height: 16px; accent-color: var(--navy); }
+    .manual-fields { display: none; }
+    .manual-fields.show { display: block; }
+
+    .badge-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .badge-container {
+      background: white;
+      width: 400px;
+    }
+
+    .badge-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .tier-overview {
+      width: 100%;
+      max-width: 780px;
+      margin-top: 1.5rem;
+    }
+
+    .tier-overview h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+    }
+
+    .tier-mini-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      .badge-layout { grid-template-columns: 1fr; }
+      .controls-panel { position: relative; top: 0; }
+      .badge-container { width: 100%; max-width: 400px; }
+      .tier-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 480px) {
+      .tier-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <nav class="site-nav" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="nav-brand"><div class="nav-brand-text">Visual Climate</div></a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="badge.html" class="active" aria-current="page">Badge</a></li>
+      <li><a href="summary.html">Summary</a></li>
+      <li><a href="map.html">Map</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="colorblind-toggle" onclick="toggleColorblind()" aria-label="Toggle colorblind-friendly mode">
+        <span class="toggle-icon" aria-hidden="true">&#9684;</span><span>Colorblind</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="badge-layout">
+    <aside class="controls-panel" aria-label="Badge configuration">
+      <h2>Configure badge</h2>
+      <div class="control-group">
+        <label for="building-select">Building</label>
+        <select id="building-select" aria-label="Select a building"></select>
+      </div>
+      <div class="divider"></div>
+      <label class="manual-toggle">
+        <input type="checkbox" id="manual-check" onchange="toggleManual()">
+        Manual input
+      </label>
+      <div class="manual-fields" id="manual-fields">
+        <div class="control-group"><label for="m-name">Name</label><input type="text" id="m-name" placeholder="Building name"></div>
+        <div class="control-group"><label for="m-address">Address</label><input type="text" id="m-address" placeholder="100 King St W"></div>
+        <div class="control-group"><label for="m-type">Type</label>
+          <select id="m-type"><option>Office</option><option>Retail</option><option>Hotel</option><option>Multifamily Housing</option><option>Hospital</option><option>Warehouse</option><option>Mixed Use</option><option>Restaurant</option><option>Supermarket</option></select>
+        </div>
+        <div class="control-group"><label for="m-gfa">Floor area (m²)</label><input type="number" id="m-gfa" placeholder="50000" min="1"></div>
+        <div class="control-group"><label for="m-ghg">GHG intensity (kgCO₂e/m²)</label><input type="number" id="m-ghg" placeholder="35" min="0" step="0.1"></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:0.5rem" onclick="applyManual()">Generate</button>
+      </div>
+    </aside>
+
+    <section class="badge-display" aria-label="Badge display">
+      <div class="badge-container" id="badge-container">
+        <svg id="badge-svg" aria-label="Building emissions rating badge" role="img">
+          <title>Building Emissions Rating Badge</title>
+          <desc>Official emissions rating label with gauge chart</desc>
+        </svg>
+      </div>
+      <div class="badge-actions">
+        <button class="btn btn-primary" onclick="downloadPDF()">Download PDF</button>
+        <button class="btn btn-secondary" onclick="downloadSVG()">Download SVG</button>
+      </div>
+      <section class="tier-overview" aria-label="All five tier badges">
+        <h3>All rating tiers</h3>
+        <div class="tier-grid" id="tier-grid"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-brand">Visual Climate Inc.</div>
+    <div>Climate data visualization specialists, Toronto</div>
+    <div class="footer-team">Harim Jung &middot; Phoenix Majumder &middot; Anthony Davis &middot; Seonju Yeo &middot; Tiana Gao &middot; Rachel Chiu</div>
+    <div class="footer-rfp">City of Toronto — RFP Doc5329786271</div>
+  </footer>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="buildings.js"></script>
+  <script>
+    let colorblindMode = false;
+    let currentBuilding = null;
+
+    const select = document.getElementById('building-select');
+    BUILDINGS.forEach(b => {
+      const opt = document.createElement('option');
+      opt.value = b.id;
+      opt.textContent = b.name;
+      select.appendChild(opt);
+    });
+    select.addEventListener('change', () => {
+      if (document.getElementById('manual-check').checked) return;
+      const b = BUILDINGS.find(x => x.id === +select.value);
+      if (b) { currentBuilding = b; renderBadge(b); }
+    });
+
+    function toggleManual() {
+      const c = document.getElementById('manual-check').checked;
+      document.getElementById('manual-fields').classList.toggle('show', c);
+      document.getElementById('building-select').disabled = c;
+    }
+    function applyManual() {
+      currentBuilding = {
+        id: 0, name: document.getElementById('m-name').value || 'Custom Building',
+        address: document.getElementById('m-address').value || 'Toronto, ON',
+        propertyType: document.getElementById('m-type').value,
+        grossFloorArea: +document.getElementById('m-gfa').value || 10000,
+        ghgIntensity: +document.getElementById('m-ghg').value || 50,
+        year: 2024, energyStarScore: null, neighbourhood: 'Toronto'
+      };
+      currentBuilding.totalGHG = currentBuilding.ghgIntensity * currentBuilding.grossFloorArea;
+      renderBadge(currentBuilding);
+    }
+    function toggleColorblind() {
+      colorblindMode = !colorblindMode;
+      document.querySelector('.colorblind-toggle').classList.toggle('active', colorblindMode);
+      if (currentBuilding) renderBadge(currentBuilding);
+      renderTierGrid();
+    }
+
+    function getPercentile(b) {
+      const peers = BUILDINGS.filter(x => x.propertyType === b.propertyType);
+      if (!peers.length) return 50;
+      return Math.round((peers.filter(x => x.ghgIntensity >= b.ghgIntensity).length / peers.length) * 100);
+    }
+
+    function starPath(cx, cy, R, r) {
+      let d = '';
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 * 3 + i * Math.PI / 5;
+        const rad = i % 2 === 0 ? R : r;
+        d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rad).toFixed(1) + ',' + (cy + Math.sin(a) * rad).toFixed(1);
+      }
+      return d + 'Z';
+    }
+
+    function truncate(s, n) { return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
+    function formatNum(n) { return n.toLocaleString('en-CA'); }
+
+    /* ─── MAIN BADGE ────────────────────────────────── */
+    function renderBadge(b) {
+      const tier = getTier(b.ghgIntensity);
+      const color = getTierColor(tier.tier, colorblindMode);
+      const svg = d3.select('#badge-svg');
+      svg.selectAll('*').remove();
+
+      const W = 400;
+      const pad = 28; // horizontal padding
+      const contentW = W - pad * 2;
+
+      // We'll compute height dynamically
+      let y = 0;
+
+      // Temp group to build in
+      const g = svg.append('g');
+
+      // ── Section 1: Header text ──
+      y = 32;
+      g.append('text').attr('x', pad).attr('y', y)
+        .attr('fill', '#9CA3AF').attr('font-size', 10).attr('font-weight', 500)
+        .attr('font-family', 'Inter, sans-serif').attr('letter-spacing', '0.3px')
+        .text('City of Toronto \u00B7 Environment & Climate Division');
+
+      y += 24;
+      g.append('text').attr('x', pad).attr('y', y)
+        .attr('fill', '#111827').attr('font-size', 17).attr('font-weight', 700)
+        .attr('font-family', 'Inter, sans-serif').attr('letter-spacing', '-0.3px')
+        .text('Building Emissions Scorecard');
+
+      // ── Separator ──
+      y += 18;
+      g.append('line').attr('x1', pad).attr('y1', y).attr('x2', W - pad).attr('y2', y)
+        .attr('stroke', '#E5E7EB').attr('stroke-width', 1);
+
+      // ── Section 2: Building name + address ──
+      y += 22;
+      g.append('text').attr('x', pad).attr('y', y)
+        .attr('fill', '#111827').attr('font-size', 16).attr('font-weight', 600)
+        .attr('font-family', 'Inter, sans-serif')
+        .text(truncate(b.name, 34));
+
+      y += 20;
+      g.append('text').attr('x', pad).attr('y', y)
+        .attr('fill', '#6B7280').attr('font-size', 12).attr('font-weight', 400)
+        .attr('font-family', 'Inter, sans-serif')
+        .text(truncate(b.address || '', 48));
+
+      // ── Separator ──
+      y += 18;
+      g.append('line').attr('x1', pad).attr('y1', y).attr('x2', W - pad).attr('y2', y)
+        .attr('stroke', '#E5E7EB').attr('stroke-width', 1);
+
+      // ── Section 3: Gauge (centered) ──
+      const gaugeCX = W / 2;
+      const gaugeR = 88;
+      const gaugeInner = 60;
+      const gaugeCY = y + 24 + gaugeR;
+      const maxGHG = 120;
+
+      const startAngle = -Math.PI * 0.75;
+      const endAngle = Math.PI * 0.75;
+      const valueToAngle = d3.scaleLinear().domain([0, maxGHG]).range([startAngle, endAngle]).clamp(true);
+      const arcGen = d3.arc().innerRadius(gaugeInner).outerRadius(gaugeR);
+
+      const gaugeG = g.append('g').attr('transform', `translate(${gaugeCX},${gaugeCY})`);
+
+      // Background track
+      gaugeG.append('path')
+        .attr('d', arcGen({ startAngle: startAngle + Math.PI / 2, endAngle: endAngle + Math.PI / 2 }))
+        .attr('fill', '#F3F4F6');
+
+      // Tier arcs
+      const ranges = [
+        { min: 0, max: 20, t: 1 }, { min: 20, max: 40, t: 2 },
+        { min: 40, max: 60, t: 3 }, { min: 60, max: 80, t: 4 },
+        { min: 80, max: maxGHG, t: 5 }
+      ];
+      ranges.forEach(r => {
+        gaugeG.append('path')
+          .attr('d', arcGen({
+            startAngle: valueToAngle(r.min) + Math.PI / 2,
+            endAngle: valueToAngle(r.max) + Math.PI / 2
+          }))
+          .attr('fill', getTierColor(r.t, colorblindMode))
+          .attr('opacity', 0.85);
+      });
+
+      // Tick labels around gauge
+      [0, 20, 40, 60, 80, 120].forEach(v => {
+        const a = valueToAngle(v);
+        const cos = Math.cos(a - Math.PI / 2);
+        const sin = Math.sin(a - Math.PI / 2);
+        gaugeG.append('text')
+          .attr('x', cos * (gaugeR + 14)).attr('y', sin * (gaugeR + 14))
+          .attr('text-anchor', 'middle').attr('dominant-baseline', 'central')
+          .attr('font-size', 9).attr('fill', '#9CA3AF')
+          .attr('font-family', 'JetBrains Mono, monospace')
+          .text(v);
+      });
+
+      // Needle
+      const nAngle = valueToAngle(Math.min(b.ghgIntensity, maxGHG));
+      const nCos = Math.cos(nAngle - Math.PI / 2);
+      const nSin = Math.sin(nAngle - Math.PI / 2);
+      const nLen = gaugeInner - 4;
+      const nG = gaugeG.append('g');
+      nG.append('line')
+        .attr('x1', 0).attr('y1', 0)
+        .attr('x2', nCos * nLen).attr('y2', nSin * nLen)
+        .attr('stroke', '#111827').attr('stroke-width', 2.5).attr('stroke-linecap', 'round');
+      nG.append('circle').attr('r', 5).attr('fill', '#111827');
+      nG.append('circle').attr('r', 2).attr('fill', 'white');
+
+      // ── Large number inside gauge area ──
+      const numY = gaugeCY + 8;
+      g.append('text').attr('x', W / 2).attr('y', numY)
+        .attr('text-anchor', 'middle').attr('fill', '#111827')
+        .attr('font-size', 36).attr('font-weight', 700)
+        .attr('font-family', 'JetBrains Mono, monospace')
+        .text(b.ghgIntensity % 1 === 0 ? b.ghgIntensity.toFixed(0) : b.ghgIntensity.toFixed(1));
+
+      g.append('text').attr('x', W / 2).attr('y', numY + 18)
+        .attr('text-anchor', 'middle').attr('fill', '#9CA3AF')
+        .attr('font-size', 10).attr('font-family', 'Inter, sans-serif')
+        .text('kgCO\u2082e/m\u00B2/year');
+
+      // ── Stars ──
+      const starY = numY + 44;
+      for (let i = 0; i < 5; i++) {
+        const filled = i < tier.stars;
+        g.append('path')
+          .attr('d', starPath(W / 2 - 44 + i * 22, starY, 8, 3.5))
+          .attr('fill', filled ? color : '#E5E7EB');
+      }
+
+      // ── Tier pill ──
+      const pillY = starY + 24;
+      const pillText = `TIER ${tier.tier} \u00B7 ${tier.label.toUpperCase()}`;
+      const pillW = pillText.length * 6.5 + 24;
+      g.append('rect')
+        .attr('x', W / 2 - pillW / 2).attr('y', pillY - 11)
+        .attr('width', pillW).attr('height', 22).attr('rx', 11)
+        .attr('fill', color);
+      g.append('text').attr('x', W / 2).attr('y', pillY + 1)
+        .attr('text-anchor', 'middle').attr('dominant-baseline', 'central')
+        .attr('fill', 'white').attr('font-size', 11).attr('font-weight', 600)
+        .attr('font-family', 'Inter, sans-serif').attr('letter-spacing', '0.5px')
+        .text(pillText);
+
+      // ── Separator ──
+      y = pillY + 28;
+      g.append('line').attr('x1', pad).attr('y1', y).attr('x2', W - pad).attr('y2', y)
+        .attr('stroke', '#E5E7EB').attr('stroke-width', 1);
+
+      // ── Section 4: Info grid (2 columns, 3 rows) ──
+      y += 18;
+      const colL = pad;
+      const colR = W / 2 + 8;
+      const rowH = 38;
+
+      const fields = [
+        { label: 'Building Grouping', value: b.propertyType, x: colL, mono: false },
+        { label: 'Gross Floor Area', value: formatNum(b.grossFloorArea) + ' m\u00B2', x: colR, mono: true },
+        { label: 'Report Year', value: String(b.year), x: colL, mono: true },
+        { label: 'Energy Star Score', value: b.energyStarScore ? b.energyStarScore + '/100' : '\u2014', x: colR, mono: true },
+        { label: 'Year Built', value: '\u2014', x: colL, mono: true },
+        { label: 'Assessment Roll No.', value: '\u2014', x: colR, mono: true }
+      ];
+
+      fields.forEach((f, i) => {
+        const fy = y + Math.floor(i / 2) * rowH;
+        g.append('text').attr('x', f.x).attr('y', fy)
+          .attr('fill', '#9CA3AF').attr('font-size', 9).attr('font-weight', 500)
+          .attr('font-family', 'Inter, sans-serif').attr('letter-spacing', '0.2px')
+          .text(f.label.toUpperCase());
+        g.append('text').attr('x', f.x).attr('y', fy + 16)
+          .attr('fill', '#111827').attr('font-size', 13).attr('font-weight', 500)
+          .attr('font-family', f.mono ? 'JetBrains Mono, monospace' : 'Inter, sans-serif')
+          .text(f.value);
+      });
+
+      // ── Separator ──
+      y += 3 * rowH + 4;
+      g.append('line').attr('x1', pad).attr('y1', y).attr('x2', W - pad).attr('y2', y)
+        .attr('stroke', '#E5E7EB').attr('stroke-width', 1);
+
+      // ── Section 5: Performance ranking ──
+      y += 18;
+      const pct = getPercentile(b);
+      const peers = BUILDINGS.filter(x => x.propertyType === b.propertyType);
+
+      g.append('text').attr('x', colL).attr('y', y)
+        .attr('fill', '#9CA3AF').attr('font-size', 9).attr('font-weight', 500)
+        .attr('font-family', 'Inter, sans-serif').attr('letter-spacing', '0.2px')
+        .text('PERFORMANCE RANKING');
+
+      const barY = y + 14;
+      const barW = contentW;
+      const barH = 6;
+      g.append('rect').attr('x', colL).attr('y', barY).attr('width', barW).attr('height', barH)
+        .attr('rx', 3).attr('fill', '#F3F4F6');
+      g.append('rect').attr('x', colL).attr('y', barY)
+        .attr('width', Math.max((pct / 100) * barW, 6)).attr('height', barH)
+        .attr('rx', 3).attr('fill', color);
+
+      g.append('text').attr('x', colL).attr('y', barY + 22)
+        .attr('fill', '#6B7280').attr('font-size', 11).attr('font-weight', 400)
+        .attr('font-family', 'Inter, sans-serif')
+        .text(`Lower emissions than ${pct}% of ${b.propertyType} buildings (${peers.length} in dataset)`);
+
+      // ── Separator ──
+      y = barY + 38;
+      g.append('line').attr('x1', pad).attr('y1', y).attr('x2', W - pad).attr('y2', y)
+        .attr('stroke', '#E5E7EB').attr('stroke-width', 1);
+
+      // ── Section 6: Footer with tier legend dots ──
+      y += 16;
+      // Tier legend dots
+      const dotSpacing = 58;
+      const dotsStartX = pad;
+      const tierLabels = ['Excellent', 'Good', 'Avg', 'Below', 'Poor'];
+      for (let t = 1; t <= 5; t++) {
+        const dx = dotsStartX + (t - 1) * dotSpacing;
+        g.append('circle').attr('cx', dx + 4).attr('cy', y)
+          .attr('r', 3.5).attr('fill', getTierColor(t, colorblindMode));
+        g.append('text').attr('x', dx + 11).attr('y', y + 1)
+          .attr('fill', '#9CA3AF').attr('font-size', 8).attr('font-weight', 500)
+          .attr('font-family', 'Inter, sans-serif')
+          .attr('dominant-baseline', 'central')
+          .text(tierLabels[t - 1]);
+      }
+
+      y += 20;
+      g.append('text').attr('x', pad).attr('y', y)
+        .attr('fill', '#D1D5DB').attr('font-size', 9).attr('font-weight', 400)
+        .attr('font-family', 'Inter, sans-serif')
+        .text('City of Toronto \u00B7 toronto.ca/environment \u00B7 2024');
+
+      // ── Compute final height and set SVG dimensions ──
+      const H = y + 20;
+      svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
+
+      // Card outline — thin tier-color border
+      g.insert('rect', ':first-child')
+        .attr('x', 0.5).attr('y', 0.5)
+        .attr('width', W - 1).attr('height', H - 1)
+        .attr('rx', 6).attr('fill', '#FFFFFF')
+        .attr('stroke', color).attr('stroke-width', 1);
+
+      // Entrance animation
+      g.attr('opacity', 0).transition().duration(350).attr('opacity', 1);
+    }
+
+    /* ─── MINI TIER BADGES ──────────────────────────── */
+    function renderTierGrid() {
+      const grid = document.getElementById('tier-grid');
+      grid.innerHTML = '';
+      const tiers = [
+        { tier: 1, label: 'Excellent', range: '\u2264 20', mid: 10, stars: 5 },
+        { tier: 2, label: 'Good', range: '20\u201340', mid: 30, stars: 4 },
+        { tier: 3, label: 'Average', range: '40\u201360', mid: 50, stars: 3 },
+        { tier: 4, label: 'Below Avg', range: '60\u201380', mid: 70, stars: 2 },
+        { tier: 5, label: 'Poor', range: '> 80', mid: 95, stars: 1 }
+      ];
+
+      tiers.forEach(t => {
+        const color = getTierColor(t.tier, colorblindMode);
+        const card = document.createElement('div');
+        card.className = 'tier-mini-card';
+        card.setAttribute('role', 'group');
+        card.setAttribute('aria-label', `Tier ${t.tier}: ${t.label}, ${t.range} kgCO\u2082e/m\u00B2, ${t.stars} stars`);
+
+        const svgW = 120, svgH = 140;
+        const s = d3.select(card).append('svg')
+          .attr('width', '100%').attr('viewBox', `0 0 ${svgW} ${svgH}`)
+          .attr('aria-hidden', 'true');
+
+        s.append('rect').attr('width', svgW).attr('height', svgH).attr('fill', 'white');
+
+        // Value
+        s.append('text').attr('x', svgW / 2).attr('y', 32).attr('text-anchor', 'middle')
+          .attr('font-size', 22).attr('font-weight', 700).attr('fill', '#111827')
+          .attr('font-family', 'JetBrains Mono, monospace').text(t.mid);
+
+        s.append('text').attr('x', svgW / 2).attr('y', 46).attr('text-anchor', 'middle')
+          .attr('font-size', 7).attr('fill', '#9CA3AF')
+          .attr('font-family', 'Inter, sans-serif').text('kgCO\u2082e/m\u00B2');
+
+        // Stars
+        for (let i = 0; i < 5; i++) {
+          s.append('path')
+            .attr('d', starPath(svgW / 2 - 22 + i * 11, 66, 4.5, 2))
+            .attr('fill', i < t.stars ? color : '#E5E7EB');
+        }
+
+        // Tier pill
+        const pillText = t.label.toUpperCase();
+        const pw = pillText.length * 5.5 + 14;
+        s.append('rect')
+          .attr('x', svgW / 2 - pw / 2).attr('y', 80)
+          .attr('width', pw).attr('height', 16).attr('rx', 8)
+          .attr('fill', color);
+        s.append('text').attr('x', svgW / 2).attr('y', 89).attr('text-anchor', 'middle')
+          .attr('dominant-baseline', 'central')
+          .attr('fill', 'white').attr('font-size', 8).attr('font-weight', 600)
+          .attr('font-family', 'Inter, sans-serif').text(pillText);
+
+        // Range
+        s.append('text').attr('x', svgW / 2).attr('y', 114).attr('text-anchor', 'middle')
+          .attr('fill', '#9CA3AF').attr('font-size', 9).attr('font-weight', 500)
+          .attr('font-family', 'Inter, sans-serif').text(`Tier ${t.tier}`);
+
+        s.append('text').attr('x', svgW / 2).attr('y', 128).attr('text-anchor', 'middle')
+          .attr('fill', '#D1D5DB').attr('font-size', 8)
+          .attr('font-family', 'JetBrains Mono, monospace').text(`${t.range} kgCO\u2082e/m\u00B2`);
+
+        grid.appendChild(card);
+      });
+    }
+
+    async function downloadPDF() {
+      try {
+        const canvas = await html2canvas(document.getElementById('badge-container'), { scale: 3, backgroundColor: '#FFFFFF' });
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const imgData = canvas.toDataURL('image/png');
+        const pW = pdf.internal.pageSize.getWidth(), pH = pdf.internal.pageSize.getHeight();
+        const iW = pW - 40, iH = (canvas.height / canvas.width) * iW;
+        pdf.addImage(imgData, 'PNG', 20, Math.max(10, (pH - iH) / 2), iW, Math.min(iH, pH - 20));
+        pdf.save(`Badge_${(currentBuilding?.name || 'custom').replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
+      } catch (e) { console.error(e); alert('PDF generation failed.'); }
+    }
+
+    function downloadSVG() {
+      const data = new XMLSerializer().serializeToString(document.getElementById('badge-svg'));
+      const url = URL.createObjectURL(new Blob([data], { type: 'image/svg+xml' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Badge_${(currentBuilding?.name || 'custom').replace(/[^a-zA-Z0-9]/g, '_')}.svg`;
+      a.click(); URL.revokeObjectURL(url);
+    }
+
+    currentBuilding = BUILDINGS[0];
+    renderBadge(BUILDINGS[0]);
+    renderTierGrid();
+  </script>
+</body>
+</html>

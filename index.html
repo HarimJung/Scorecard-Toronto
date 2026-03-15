@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toronto Commercial Emissions Scorecard — Visual Climate Inc.</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .landing-content {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 4rem 2rem;
+    }
+
+    .landing-header {
+      margin-bottom: 3.5rem;
+    }
+
+    .landing-header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.8px;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+
+    .landing-header p {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 540px;
+      line-height: 1.7;
+    }
+
+    .landing-header .rfp-tag {
+      display: inline-block;
+      margin-top: 1rem;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 4rem;
+    }
+
+    .feature-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 2rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s ease;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feature-card:hover {
+      border-color: #D1D5DB;
+    }
+
+    .feature-card:focus-visible {
+      outline: 2px solid var(--navy);
+      outline-offset: 2px;
+    }
+
+    .feature-card h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .feature-card p {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .card-cta {
+      margin-top: 1.25rem;
+      font-weight: 500;
+      font-size: 13px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tier-section {
+      margin-bottom: 2rem;
+    }
+
+    .tier-section h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    .tier-list {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .tier-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .tier-chip .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 768px) {
+      .landing-header h1 { font-size: 1.75rem; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .landing-content { padding: 2rem 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="site-nav" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="nav-brand" aria-label="Visual Climate Inc. Home">
+      <div class="nav-brand-text">Visual Climate</div>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active" aria-current="page">Home</a></li>
+      <li><a href="badge.html">Badge</a></li>
+      <li><a href="summary.html">Summary</a></li>
+      <li><a href="map.html">Map</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="colorblind-toggle" onclick="toggleColorblind()" aria-label="Toggle colorblind-friendly mode">
+        <span class="toggle-icon" aria-hidden="true">◐</span>
+        <span>Colorblind</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="landing-content">
+    <header class="landing-header">
+      <h1>Commercial Emissions<br>Scorecard</h1>
+      <p>A rating and visualization system for commercial building greenhouse gas emissions across the City of Toronto.</p>
+      <span class="rfp-tag">Prepared for City of Toronto — RFP Doc5329786271</span>
+    </header>
+
+    <div class="cards-grid">
+      <a href="badge.html" class="feature-card" aria-label="Open Badge Generator">
+        <h2>Badge Generator</h2>
+        <p>Generate official emissions rating badges for any commercial building. Five-tier system with downloadable PDF certificates.</p>
+        <div class="card-cta">Open <span aria-hidden="true">→</span></div>
+      </a>
+      <a href="summary.html" class="feature-card" aria-label="Open Performance Summary">
+        <h2>Performance Summary</h2>
+        <p>Detailed analytics for individual buildings — distributions, gauge charts, energy breakdowns, and peer comparisons.</p>
+        <div class="card-cta">Open <span aria-hidden="true">→</span></div>
+      </a>
+      <a href="map.html" class="feature-card" aria-label="Open Interactive Map">
+        <h2>Interactive Map</h2>
+        <p>Geographic visualization of all rated buildings across Toronto. Filter by property type and tier level.</p>
+        <div class="card-cta">Open <span aria-hidden="true">→</span></div>
+      </a>
+    </div>
+
+    <section class="tier-section" aria-label="Rating system overview">
+      <h2>Rating tiers</h2>
+      <div class="tier-list" role="list">
+        <div class="tier-chip" role="listitem"><span class="dot" style="background:#1B7A3D" aria-hidden="true"></span>Excellent ≤ 20</div>
+        <div class="tier-chip" role="listitem"><span class="dot" style="background:#6AAB2B" aria-hidden="true"></span>Good 20–40</div>
+        <div class="tier-chip" role="listitem"><span class="dot" style="background:#F5A623" aria-hidden="true"></span>Average 40–60</div>
+        <div class="tier-chip" role="listitem"><span class="dot" style="background:#E85D3A" aria-hidden="true"></span>Below Avg 60–80</div>
+        <div class="tier-chip" role="listitem"><span class="dot" style="background:#C0392B" aria-hidden="true"></span>Poor &gt; 80</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-brand">Visual Climate Inc.</div>
+    <div>Climate data visualization specialists, Toronto</div>
+    <div class="footer-team">Harim Jung · Phoenix Majumder · Anthony Davis · Seonju Yeo · Tiana Gao · Rachel Chiu</div>
+    <div class="footer-rfp">City of Toronto — RFP Doc5329786271</div>
+  </footer>
+
+  <script>
+    let colorblindMode = false;
+    function toggleColorblind() {
+      colorblindMode = !colorblindMode;
+      document.querySelector('.colorblind-toggle').classList.toggle('active', colorblindMode);
+      const dots = document.querySelectorAll('.tier-chip .dot');
+      const cb = ['#0072B2','#009E73','#E69F00','#D55E00','#CC79A7'];
+      const df = ['#1B7A3D','#6AAB2B','#F5A623','#E85D3A','#C0392B'];
+      dots.forEach((d, i) => { d.style.background = colorblindMode ? cb[i] : df[i]; });
+    }
+  </script>
+</body>
+</html>
